@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Swal from 'sweetalert2';
 import {
   COURSES,
   DEPARTMENTS,
@@ -76,8 +77,39 @@ export default function SurveyPage() {
     const deptMissing = !form.department || (form.department === 'อื่นๆ' && !form.deptOther.trim());
     const posMissing = !form.position || (form.position === 'อื่นๆ' && !form.posOther.trim());
 
-    if (!form.courseName || deptMissing || posMissing || !form.applyLevel || missingRatings.length) {
+    // รวบรวมรายการหัวข้อที่ยังกรอก/เลือกไม่ครบ เพื่อแจ้งเตือนให้ชัดเจน
+    const missingList = [];
+    if (!form.courseName) missingList.push('ชื่อหลักสูตร');
+    if (deptMissing) missingList.push('แผนก / ส่วน');
+    if (posMissing) missingList.push('ตำแหน่ง / ลักษณะงาน');
+    if (missingRatings.length) missingList.push(`คะแนนความพึงพอใจ (ยังขาด ${missingRatings.length} ข้อ)`);
+    if (!form.applyLevel) missingList.push('ระดับการนำไปประยุกต์ใช้ (ข้อ 16)');
+    if (!form.usefulTopic.trim()) missingList.push('หัวข้อที่มีประโยชน์ที่สุด (ข้อ 17)');
+    if (!form.applyPlan.trim()) missingList.push('แนวทางการนำไปประยุกต์ใช้ (ข้อ 18)');
+
+    if (missingList.length) {
       setError('กรุณาระบุชื่อหลักสูตร ตำแหน่ง และให้คะแนนหัวข้อการประเมินให้ครบทุกข้อ');
+
+      await Swal.fire({
+        icon: 'warning',
+        title: 'กรอกข้อมูลไม่ครบถ้วน',
+        html: `
+          <p style="text-align:left;color:#55617A;font-size:14px;margin-bottom:8px;">
+            กรุณากรอก/เลือกหัวข้อต่อไปนี้ให้ครบก่อนส่งแบบประเมิน:
+          </p>
+          <ul style="text-align:left;color:#1C2B44;font-size:14px;padding-left:20px;margin:0;line-height:1.7;">
+            ${missingList.map((m) => `<li>${m}</li>`).join('')}
+          </ul>
+        `,
+        confirmButtonText: 'กลับไปกรอกต่อ',
+        confirmButtonColor: '#1C2B44',
+        iconColor: '#B8862E',
+        background: '#FFFFFF',
+        customClass: { popup: 'font-kanit rounded-2xl' },
+      });
+
+      // เลื่อนหน้าจอขึ้นไปด้านบนสุด เพื่อให้เริ่มกรอกใหม่ได้ง่าย
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -106,8 +138,31 @@ export default function SurveyPage() {
 
       if (!res.ok) throw new Error('บันทึกไม่สำเร็จ');
       setSubmitted(true);
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'ส่งแบบประเมินสำเร็จ',
+        text: 'ขอบคุณสำหรับความคิดเห็นของท่าน',
+        confirmButtonText: 'ตกลง',
+        confirmButtonColor: '#1C2B44',
+        iconColor: '#4B7A63',
+        background: '#FFFFFF',
+        customClass: { popup: 'font-kanit rounded-2xl' },
+        timer: 2500,
+        timerProgressBar: true,
+      });
     } catch (err) {
       setError('เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง');
+      await Swal.fire({
+        icon: 'error',
+        title: 'บันทึกข้อมูลไม่สำเร็จ',
+        text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง',
+        confirmButtonText: 'ปิด',
+        confirmButtonColor: '#1C2B44',
+        iconColor: '#A8543A',
+        background: '#FFFFFF',
+        customClass: { popup: 'font-kanit rounded-2xl' },
+      });
     } finally {
       setSubmitting(false);
     }
@@ -293,23 +348,23 @@ export default function SurveyPage() {
           </div>
 
           {/* ส่วนที่ 4 */}
-          <SectionHead num="ส่วนที่ 4" title="ข้อเสนอแนะ" />
+          <SectionHead num="ส่วนที่ 4" title="ข้อเสนอแนะ" optionalNote="ไม่บังคับกรอก" />
           <div className="bg-card border border-line rounded-xl2 p-5 mb-4 space-y-4">
-            <Field label="19. สิ่งที่ท่านประทับใจในการอบรมครั้งนี้">
+            <Field label="19. สิ่งที่ท่านประทับใจในการอบรมครั้งนี้" optional>
               <textarea
                 value={form.impressed}
                 onChange={(e) => setField('impressed', e.target.value)}
                 className="w-full min-h-[66px] text-[14.5px] px-3 py-2.5 border border-line rounded-lg bg-[#FCFBF8] focus:outline-gold"
               />
             </Field>
-            <Field label="20. สิ่งที่ควรปรับปรุงในการจัดอบรมครั้งต่อไป">
+            <Field label="20. สิ่งที่ควรปรับปรุงในการจัดอบรมครั้งต่อไป" optional>
               <textarea
                 value={form.improve}
                 onChange={(e) => setField('improve', e.target.value)}
                 className="w-full min-h-[66px] text-[14.5px] px-3 py-2.5 border border-line rounded-lg bg-[#FCFBF8] focus:outline-gold"
               />
             </Field>
-            <Field label="21. หัวข้อที่ต้องการให้จัดอบรมเพิ่มเติมในอนาคต">
+            <Field label="21. หัวข้อที่ต้องการให้จัดอบรมเพิ่มเติมในอนาคต" optional>
               <input
                 type="text"
                 value={form.futureTopic}
@@ -317,7 +372,7 @@ export default function SurveyPage() {
                 className="w-full text-[14.5px] px-3 py-2.5 border border-line rounded-lg bg-[#FCFBF8] focus:outline-gold"
               />
             </Field>
-            <Field label="22. ข้อเสนอแนะเพิ่มเติม">
+            <Field label="22. ข้อเสนอแนะเพิ่มเติม" optional>
               <textarea
                 value={form.suggestion}
                 onChange={(e) => setField('suggestion', e.target.value)}
@@ -343,19 +398,29 @@ export default function SurveyPage() {
   );
 }
 
-function SectionHead({ num, title, first }) {
+function SectionHead({ num, title, first, optionalNote }) {
   return (
-    <div className={`flex items-baseline gap-2.5 ${first ? 'mt-0 mb-3' : 'mt-7 mb-3'}`}>
+    <div className={`flex items-baseline gap-2.5 flex-wrap ${first ? 'mt-0 mb-3' : 'mt-7 mb-3'}`}>
       <span className="font-mono text-[12px] text-gold font-semibold tracking-wide whitespace-nowrap">{num}</span>
       <h2 className="text-[15.5px] font-bold m-0">{title}</h2>
+      {optionalNote && (
+        <span className="text-[11px] font-semibold text-slate bg-[#EDEAE1] rounded-full px-2.5 py-0.5">
+          {optionalNote}
+        </span>
+      )}
     </div>
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, children, optional }) {
   return (
     <div>
-      <label className="block text-[13.5px] font-semibold mb-1.5">{label}</label>
+      <label className="block text-[13.5px] font-semibold mb-1.5">
+        {label}
+        {optional && (
+          <span className="ml-1.5 text-[11.5px] font-normal text-slate">(ไม่บังคับ)</span>
+        )}
+      </label>
       {children}
     </div>
   );
