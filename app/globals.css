@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #f4f2ed;
+}
+
+/* ปุ่มตัวเลือกให้คะแนน แบบ radio ที่ซ่อน input ไว้ */
+.chip-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip-input:checked + label {
+  border-color: #b8862e;
+  background: #f1e4c7;
+}
+
+.chip-input:checked + label .chip-num {
+  color: #b8862e;
+}
+
+.chip-input:focus-visible + label {
+  outline: 2px solid #b8862e;
+  outline-offset: 1px;
+}
